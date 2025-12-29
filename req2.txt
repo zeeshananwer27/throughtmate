@@ -1,0 +1,21 @@
+# ThoughtMate Core Requirements
+
+# LangChain ecosystem
+langchain==0.3.13
+langchain-openai==0.2.14
+langchain-postgres==0.0.15
+langchain-core==0.3.28
+
+# Vector database
+pgvector==0.3.6
+psycopg2-binary==2.9.10
+
+# Environment management
+python-dotenv==1.0.1
+
+# Optional: For Jupyter notebook
+jupyter==1.1.1
+ipykernel==6.29.5
+
+# OpenAI (included in langchain-openai but explicit for clarity)
+openai==1.59.6

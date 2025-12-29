@@ -1,0 +1,34 @@
+# Backend Dockerfile for ThoughtMate
+FROM python:3.10-slim
+
+# Set working directory
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    curl \
+    postgresql-client \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements file
+COPY requirements.txt /app/
+
+# Install Python dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy application code
+COPY app /app/app
+COPY scripts /app/scripts
+COPY init_database.py /app/
+COPY schema_final_v2.sql /app/
+
+# Create a simple health check endpoint script
+RUN echo '#!/bin/bash\ncurl -f http://localhost:8000/health || exit 1' > /app/healthcheck.sh && \
+    chmod +x /app/healthcheck.sh
+
+# Expose port
+EXPOSE 8000
+
+# Run the application
+CMD ["python", "scripts/run_dev.py"]

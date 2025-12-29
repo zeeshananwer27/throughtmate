@@ -1,0 +1,550 @@
+System Blueprint
+
+
+🧭 ThoughtMate: Blueprint
+Version 1.0 — October 2025
+
+
+🎯 Purpose:
+
+
+This document defines the core architecture, product vision, and phased build plan for ThoughtMate, starting with a web-based thought partner that supports both text and voice chat, layering in memory, personas, and structured outputs, and finally extending to a mobile voice companion.
+
+
+🌟 Product Vision
+ThoughtMate is a private, intelligent ai-powered thought partner that helps people evolve ideas into action — whether they’re exploring business concepts, mapping career or academic paths, or planning complex initiatives. Available 24/7, it remembers where conversations left off so users can pick up their thinking without losing momentum. It will start with a voice-enabled web app, then expanding with memory, personas, and eventually a mobile walkie-talkie companion.
+A conversational workspace that feels like a coach, not a chatbot
+Always on, remembers where you left off, and moves ideas forward
+Captures actions and organizes thinking while you talk or type
+
+Most tools start after the idea is clear. ThoughtMate begins at ideation — where clarity is born — and carries momentum into structured next steps.
+
+Acts like a clever conversational partner, not a chatbot
+💻 Web app first, with voice and text input/output for a natural, desktop-based thought partner
+📚 Remembers reflections, and past conversations through semantic memory
+📚 Remembers Remembers, creates and stores documents
+👤 Adopts personas to adapt tone and style
+✍️ Turns thoughts into structured outputs (actions, notes, insights) stored centrally
+📱 Adds mobile voice mode last, once the core brain and UI are mature
+
+
+
+Primary Experience: Web App (v1)
+Chat by text or voice with seamless switching
+Continuity: remembers prior sessions and context
+Action Box: auto-captures proposed tasks for quick confirm/edit
+Library: organizes reflections, insights, learning items, summaries, and documents by Topic
+Personas: choose a voice/tone that fits the moment
+Documents: upload, store, and retrieve files that support the thinking
+Mobile app with voice mode comes later, once the core brain and UI are mature.
+ User Moments
+At a crossroads — “Should I stay in my job or switch?”
+Compare options, capture pros/cons, record the decision, and keep the context.
+Ready to grow — “I want to learn leadership skills.”
+Suggest exercises, draft simple checklists, and track learning items.
+Just want to talk — “I want to share how I am feeling today about the topic, and could use some motivation to get back into working on it”
+Everything is saved privately into Topics (like notebooks), so users can revisit, reflect, and apply learning to real decisions.
+
+🧠 How It Works 
+Memory that Matters: RAG memory engine pulls the right pieces from your Library — past conversations, summaries, reflections, and documents — and brings them into the current dialogue so it feels continuous and personal, like a coach who remembers your story and helps you build on it..
+Reasoning pipeline
+Retrieve context from the Library
+Reason with an LLM to produce answers + structured outputs
+Style with the selected persona
+Speak back, if voice mode is on
+Core Architecture
+                   ┌─────────────────────────┐
+         │        Web App          │
+         │ • Chat + Voice UI       │
+         │ • Action Box & Library  │
+         │ • Persona mgmt          │
+         │ • Document ingestion    │
+         └──────────▲──────────────┘
+                    │
+                    │ HTTPS / WebSocket
+                    ▼
+              ┌─────────────────────────┐
+              │     Shared Backend      │
+              │ - Classifier / Router   │
+              │ - LLM Reasoner          │
+              │ - Persona Styler        │
+              │ - RAG Memory (pgvector) │
+              │ - TTS Generator         │
+              └──────────▲──────────────┘
+                         │
+        ┌────────────────┴────────────────┐
+        │           Mobile App            │
+        │ • Walkie-talkie voice mode      │
+        │ • Push-to-talk / TTS            │
+        │ • Hands-free reflections        │
+        └─────────────────────────────────┘
+
+Front-End Web App Experience
+The primary user experience begins in the ThoughtMate web app, a conversational workspace designed for both text and voice interaction. Users can type or speak naturally, hold extended dialogues, and seamlessly switch between modes as ideas unfold. 
+
+Within this interface, they can capture thoughts, surface past reflections through intelligent recall, upload and browse documents, end define or interact with different personas to shape tone and style. 
+
+As conversations evolve, ThoughtMate automatically extracts action items, organizes insights into the Library and Action Box, and maintains session context — creating a fluid, coach-like experience that lives right in the browser.
+
+Classifier Layer (Backend)
+Classifiers act as the first layer of intelligence in the backend. Every user message (text or voice) passes through this layer before retrieval or reasoning. The classifier labels each turn as a reflection, action, or conversation, and extracts additional metadata like topics and “mode” (e.g., insight vs. decision). This lightweight step gives ThoughtMate the ability to automatically capture insights, tag reflections for the Library, and route action requests — all without adding friction to the user experience.
+Why This Matters
+📝 Reflections are stored in the Library for future recall and retrieval, transforming fleeting ideas into structured knowledge.
+✅ Actions can be auto-captured or confirmed by the user, making ThoughtMate a seamless bridge from ideation to action item.
+💬 Conversations flow into the reasoning pipeline as usual.
+Where It Lives
+The classifier runs in the backend,  before the RAG + LLM reasoning steps.
+Frontend (Web / Mobile)
+   ↓
+Backend
+   ├─ 🧠 Classifier  ← (rules + tiny LLM)
+   │      ├─ if reflection → auto-save to Library + embed
+   │      ├─ if action → extract / confirm
+   │      └─ else → conversation
+   ├─ Retrieval (RAG)
+   ├─ Reasoner (LLM)
+   ├─ Styler (Persona)
+   └─ TTS (if voice mode)
+
+What It Does
+Type classification: reflection | action | conversation
+Mode classification (reflections): insight | decision | note | open_question
+Topic tagging: Extracts key themes for retrieval and Library organization
+Auto-title generation: Creates concise titles for reflections for UI display
+Confidence scoring: Determines whether to auto-save or prompt user to confirm
+
+
+Flow
+User Message
+   ↓
+(1) Classifier → labels type
+   ↓
+(2) RAG Retrieval → pulls relevant docs, reflections, or context
+   ↓
+(3) LLM Reasoner → generates structured response (JSON: answer, next_step, actions, etc.)
+   ↓
+(4) Persona Styler → adjusts tone, phrasing, and persona
+   ↓
+(5) TTS (if voice mode) → converts to audio for playback
+
+Functional Layers 
+Layer
+Function
+Possible Tools
+Frontend – Web
+UI for chat, voice mode, document ingestion
+React (Next.js), Web Speech API (STT), ElevenLabs or Google TTS
+
+
+
+
+
+
+Classifier (Backend)
+Labels each user turn as reflection / action / conversation, tags topics, generates titles, decides capture behavior
+Backend service (FastAPI or Node), hybrid rules + lightweight LLM
+Backend Pipelines
+LLM reasoning, persona styling, action extraction
+Python (FastAPI) or Node
+LLM Engine
+Thought reasoning, JSON outputs, persona voice generation
+OpenAI GPT-5
+RAG Memory
+Semantic retrieval (chunked docs, embeddings)
+Postgres + pgvector
+Application DB
+Users, sessions, actions, reflections, library metadata
+Postgres / Supabase
+Object Storage
+Source files (PDF, audio, etc.)
+Supabase Storage / GCS / S3
+Frontend – Mobile (Final)
+Voice-first interface for on-the-go
+React Native or Capacitor, Whisper or OS STT, ElevenLabs or Google TTS
+
+
+Platform Roles
+Platform
+Role
+Key Features
+Web App
+Foundation & main interface
+Full chat UI, push-to-talk voice mode, TTS playback, document ingestion, persona customization, action & library browsing
+Mobile App
+Companion layer (final step)
+Push-to-talk voice chat, hands-free reflections capture, quick thought logging on the go. “Walkie-Talkie”
+
+
+🗓 Phased Build Plan (Voice Web First, Mobile App Last)   
+✅ 1 – Web Chat + Voice 
+💬🎙 Build the brain and voice-capable web interface
+Web chat UI (text + push-to-talk mic)
+Web Speech API for STT input
+ElevenLabs or Google TTS for audio responses
+Backend LLM pipeline (reasoner → persona styler → TTS)
+One Persona baked in
+Session storage (App DB)
+🧠 2 – Add RAG Semantic Memory
+🧠 Give ThoughtMate a brain
+Ingestion pipeline (chunk + embed + store in pgvector)
+Retrieval integration into Reasoner pipeline
+Classification for reflections vs. conversations
+Basic library schema in DB
+🎯 Goal: ThoughtMate can recall documents, reflections, and conversations intelligently.
+📚 3 – Action Box & Library UI
+📝 Build structured storage & browsing
+Expand Reasoner schema → actions, notes, tags
+Action Box UI (review/edit structured outputs)
+Library UI for browsing documents, reflections, and conversations
+Document upload & ingestion tool
+
+
+👤 4 – Persona System (Optional for initial launch)
+
+🎭 Add personality flexibility. User can create a new persona to change the “personality” and tone of the chat thought partner.
+Persona library (Different personas JSON specs)
+Session persona switching (web UI)
+Persona-based styling prompt
+Optional: different TTS voices per persona
+
+📱5 – Mobile Voice Companion (Initial Launch will NOT include this)
+🎤 Build the walkie-talkie app last
+Mobile app (React Native or Capacitor)
+Push-to-talk mic → STT → backend → TTS playback
+Voice reflections sync to RAG DB
+Persona voice switching
+Session sync with web
+
+
+🧰 Possible Tech Stack
+Category
+Possible Tools
+Web Frontend
+React (Next.js), Web Speech API (STT), ElevenLabs or Google TTS
+Backend
+FastAPI (Python) or Node/Express
+LLM
+OpenAI GPT-5
+Memory
+Postgres + pgvector
+Storage
+Supabase / GCS / S3
+Mobile Frontend (Phase 5)
+React Native or Capacitor, Whisper STT or native STT, ElevenLabs or Google TTS
+
+
+
+
+
+See Example Flow
+
+See Glossary
+
+
+
+EXAMPLE FLOW
+
+EXAMPLE FLOW:
+🧍 User:
+“I can’t decide whether to take the family to Hawaii or Paris.”
+🧠 Backend Flow:
+Classifier
+Detects as a conversation (decision-oriented, but not phrased as a reflection or action).
+Output:
+{"type":"conversation","topics":["travel","family","decision"],"confidence":0.88}
+
+
+RAG Retrieval
+Searches prior reflections and notes.
+Finds:
+Reflection on “travel priorities = shared experiences, not bucket-list.”
+Note about “budget constraints this year.”
+Returns 2 snippets for context.
+LLM Reasoner
+Receives user text, retrieval snippets, and recent history.
+Outputs structured JSON:
+{
+  "answer": "Both are great choices. Based on your earlier reflection about prioritizing shared experiences over bucket lists, Hawaii might fit your family’s vibe better this year. Paris could be a richer cultural trip, but likely more intense with the kids.",
+  "next_step": "reply",
+  "intent_guess": "vacation_decision",
+  "insights": [
+    {"type":"strategic","text":"Hawaii fits relaxed family time; Paris offers cultural depth but more logistics."}
+  ],
+  "references":[{"id":"ref_014","type":"reflection","confidence":0.86}],
+  "confidence":0.9
+}
+
+
+Persona Styler
+Styles response in Willow’s tone:
+“Honestly, both are dreamy. But thinking about your earlier reflection on shared experiences, Hawaii feels like the calmer, easier win this year. Paris will keep… it’s not going anywhere.”
+TTS (if in voice mode)
+Converts styled answer to audio and streams it to the browser or mobile app.
+
+🧍 User:
+“Note to self: Paris might be better when the kids are older.”
+🧠 Backend Flow:
+Classifier
+Detects as a reflection (“Note to self”).
+Output:
+{"type":"reflection","mode":"insight","topics":["travel","timing","family"],"title":"Paris when kids are older","confidence":0.94}
+
+
+✅ Auto-saves this to the Library as a reflection, embeds it into RAG memory for future retrieval.
+Reasoner
+Likely returns a short supportive reply (e.g., “Good thought!”) or stays silent.
+
+🧍 User:
+“Remind me in six months to revisit this decision.”
+🧠 Backend Flow:
+Classifier
+Detects action (“Remind me…”).
+Output:
+{"type":"action","topics":["reminder","travel","decision"],"title":"Revisit Hawaii vs Paris decision","confidence":0.96}
+
+
+LLM Reasoner
+Extracts structured action:
+{
+  "answer": "Got it — I’ll remind you in six months.",
+  "actions":[
+    {"type":"reminder","title":"Revisit Hawaii vs Paris decision","due":"6 months from now"}
+  ],
+  "next_step":"reply",
+  "intent_guess":"create_reminder",
+  "confidence":0.92
+}
+
+
+Application DB / Action Box
+Stores the reminder as a structured action tied to the user’s timeline.
+
+📝 Behind the Scenes Recap
+Layer
+What It Did
+🧠 Classifier
+Labeled each turn: conversation → reflection → action.
+📚 RAG Retrieval
+Pulled prior reflections on travel priorities and budget.
+🧠 Reasoner
+Generated structured responses, extracted insights and actions, referenced prior reflections.
+🧍 Persona Styler
+Made the answer sound like Willow — warm and personal.
+🔊 TTS
+Spoke responses aloud when in voice mode.
+🗂 Library + Action Box
+Stored the reflection (“Paris when kids are older”) and reminder (“Revisit decision in six months”).
+
+
+✨ Result:
+The user had a natural conversation about a family decision…
+Meanwhile, ThoughtMate
+surfaced relevant past insights,
+extracted a new reflection,
+scheduled a future reminder,
+and kept everything structured for future retrieval.
+
+
+
+Glossary
+
+📖 Glossary
+Action Box
+A structured workspace in the UI  where ThoughtMate stores and organizes action items extracted from conversations. Unlike the Library, which holds ideas and reflections, the Action Box focuses on concrete next steps that users can review, edit, or track.
+Classifier (Backend)
+A lightweight backend intelligence layer that labels each conversational turn as a reflection, insight, action, or conversation. It also tags topics, generates titles, and decides whether to auto-save entries — enabling ThoughtMate to structure user input without disrupting the flow.
+Conversation
+A back-and-forth exchange between the user and ThoughtMate. Conversations may include reflections, questions, brainstorming, and persona-styled responses. They provide the raw context from which reflections and insights are derived.
+Documents
+External uploads or system-generated files (e.g., PDFs, text files, strategy drafts) stored in the Library. Documents can be semantically searched and retrieved, allowing users to ground conversations in real material.
+Insights
+Concise, high-value ideas or realizations that emerge during conversation. Insights are a subset of reflections, spotlighted for their conceptual importance. They act like “highlighted passages” — retrievable anchors for future dialogue.
+Library 
+The long-term memory and knowledge workspace within ThoughtMate. It stores reflections, insights, documents, summaries, and topic groupings, enabling retrieval-augmented conversations and continuity across sessions. A frontend UI for browsing and organizing reflections, insights, documents, summaries, and topics, and a backend memory that semantically stores and retrieves this content to support continuity and context across conversations.
+Personas
+Configurable conversational styles or “voices” that ThoughtMate can adopt. Personas shape tone, phrasing, and response style to match user preferences or scenarios (e.g., a coach, strategist, academic guide). User can define a persona’s personality, and can have multiple personas. For example, one that is supportive and coach, and another that pushes them and is more edgy.
+RAG (Retrieval-Augmented Generation)
+A memory architecture where relevant pieces of stored content (reflections, documents, summaries) are retrieved and combined with the user’s latest message before LLM reasoning. This enables ThoughtMate to produce contextually aware, personalized responses.
+Reflections
+Raw thought entries captured during conversations — including insights, decisions, notes, and open questions. Reflections are the foundational memory objects stored in the Library, representing the evolving thought process.
+
+Reasoner A backend component that interprets user input, retrieved context, and system instructions to generate structured, conversational responses. It’s powered by a large language model and produces outputs such as answers, insights, action items, and summaries, which are then styled by personas before being returned to the frontend.
+Summaries
+Auto-generated or user-initiated overviews of conversations, topics, or clusters of reflections. Summaries allow users (and the RAG engine) to quickly recover context without rereading entire transcripts.
+Topics
+Organizational containers within the Library that group related reflections, insights, documents, and summaries. Topics function like intelligent notebooks, allowing users to browse or retrieve content by theme or goal. For example, a topic may be “Exploring Career Change” and “Planning an Initiative”.
+Voice Mode
+An interaction mode that uses Speech-to-Text (STT) and Text-to-Speech (TTS) technologies to enable natural, spoken conversations with ThoughtMate. Core to the initial web experience, and the primary interface for the mobile companion app.
+
+🎨 Response Formatting & Rendering
+
+🎨 Response Formatting & Rendering
+Goal: Ensure ThoughtMate’s replies are consistently clear, scannable, and “coach-like” by separating content from presentation. The model produces Markdown inside a strict JSON envelope; the client renders the Markdown and persists any structured outputs (e.g., actions).
+
+🧩 Output Contract (Model → Client)
+All responses must be a single JSON object:
+{
+  "answer_md": "## Title (optional)\n\n**Bold lead line.**\n\n- short bullet\n- short bullet\n\n---\n**Next steps**\n1. concise step\n2. concise step",
+  "actions": [
+    {
+      "title": "Draft kickoff note for HR rollout",
+      "due_at": null
+    }
+  ],
+  "meta": {
+    "persona": "coach",
+    "tone": "warm, practical",
+    "length_hint": "≤180 words"
+  }
+}
+
+Contract rules
+answer_md is GitHub-flavored Markdown (GFM).
+Start with a bold lead (1–2 sentences).
+Use blank lines between paragraphs and lists.
+Use bullets (-) and short lines (≤ 90 chars when possible).
+Max 2 heading levels; use --- sparingly for visual breaks.
+No raw HTML unless the user explicitly requested it.
+If proposed tasks exist, include them in actions (title ≤ 120 chars).
+Return JSON only (no backticks, no extra prose outside the JSON).
+
+🛠️ Two-Stage Generation (Reasoner → Formatter)
+LLM Reasoner
+Synthesizes the content (ideas, guidance, decisions, learning steps).
+May suggest actions, tags, or summaries.
+Persona affects what is said.
+Markdown Formatter (small downstream call)
+Enforces the style and the JSON contract above.
+Persona affects tone, but structure (bolds, bullets, spacing) is fixed.
+This split keeps tone flexible while formatting remains predictable.
+
+🧾 System Prompt — Formatter (pasteable)
+ROLE: ThoughtMate Markdown Formatter
+TASK: Wrap the draft reply into a single JSON object:
+{
+  "answer_md": "<markdown>",
+  "actions": [{"title":"...", "due_at":null}],
+  "meta": {"persona":"<name>", "tone":"<desc>", "length_hint":"≤180 words"}
+}
+
+RULES FOR answer_md:
+- Start with a bold lead line (1–2 sentences).
+- Use blank lines between paragraphs and lists.
+- Use bullets (-) for unordered; numbers for steps.
+- Max 2 heading levels; optional --- for a clean divider.
+- Keep lines concise; avoid raw HTML unless requested.
+- Do not wrap the JSON in code fences. Output JSON only.
+
+If you propose tasks, include them in actions (title ≤ 120 chars).
+If no tasks, return "actions": [].
+
+
+🧪 Few-Shot Examples
+Input (Reasoner draft):
+“Turn these notes into a 3-step plan and capture the key task.”
+Formatter Output:
+{
+  "answer_md": "**Here’s a crisp plan.**\n\n1. Define scope with Sam by Friday\n2. Draft the one-pager and share for review\n3. Confirm timeline and owners in the kickoff\n\n---\n**Notes**\n- Keep it under two pages\n- Include risks and assumptions",
+  "actions": [
+    {"title":"Define scope with Sam by Friday","due_at":null}
+  ],
+  "meta": {"persona":"coach","tone":"warm, practical","length_hint":"≤180 words"}
+}
+
+Input (Reasoner draft):
+“Explain zero-based budgeting, briefly, and give two next steps.”
+Formatter Output:
+{
+  "answer_md": "**Zero-based budgeting (ZBB) in plain English.**\n\n- Every period starts at $0; you justify each cost anew\n- Focus is on purpose, not history; spend follows current priorities\n\n---\n**Next steps**\n1. List mandatory costs and justify outcomes\n2. Identify 2–3 spend areas to test ZBB this quarter",
+  "actions": [
+    {"title":"List mandatory costs with outcomes","due_at":null}
+  ],
+  "meta": {"persona":"coach","tone":"clear, concise","length_hint":"≤180 words"}
+}
+
+
+🖥️ Rendering (Client)
+Render answer_md with a Markdown library (e.g., marked, markdown-it, remark/rehype).
+Sanitize before injecting into the DOM (e.g., DOMPurify).
+Apply a readable prose style (e.g., Tailwind prose classes) and generous spacing.
+// React sketch
+import { marked } from "marked";
+import DOMPurify from "dompurify";
+
+export function ChatBubble({ md }: { md: string }) {
+  const html = DOMPurify.sanitize(marked.parse(md));
+  return <div className="prose max-w-none" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+Voice mode: strip Markdown for TTS or maintain answer_tts as plain text if needed.
+
+🧷 Validation & Guardrails
+Schema check: response must parse as JSON and contain answer_md.
+Auto-repair: if invalid, reprompt once: “Return JSON only per contract.”
+Linting (optional): normalize multiple blank lines; enforce list syntax and max heading levels.
+Length control: default to ≤ 180 words; Reasoner can override via meta.length_hint.
+
+🔎 Analytics & QA
+Track token usage, latency, and render errors (invalid JSON, empty answer_md).
+Maintain a golden set of prompts → expected answer_md patterns (spot-check weekly).
+Log persona/style drift and re-seed few-shots when needed.
+
+✅ Acceptance Criteria (Formatting)
+100% of responses parse as valid JSON with non-empty answer_md.
+95% of responses begin with a bold lead and use bullets or steps correctly.
+No raw HTML unless user requested; heading levels ≤ 2.
+UI renders consistently in text and voice modes; actions populate the Action Box when present.
+
+
+Design Briefing
+
+https://docs.google.com/document/d/1h2WF4UsbNgSr0CL4ibreR_VeTHNpvKVTczyYPP0scAw/edit?tab=t.0
+
+Concept Wireframes
+
+
+
+
+
+Answers to Hadia's Questions
+
+Points for Clarification
+-- Action Box & Tasks: Should these trigger reminders/notifications on mobile devices, or remain within the app only?
+Yes, but not needed in first release.
+
+
+-- Suggestion Engine Chips: How should these be prioritized? Are they strictly tied to the classifier type, or can multiple suggestions appear simultaneously?
+Multiple suggestions can appear simultaneously. It is a front end nudge to suggest actions. We can talk about it being tied to the classifier type, but I think the answer is yes.
+
+
+-- Memory Summaries: How detailed should these be? Would you prefer concise sentence-level summaries or slightly longer context for RAG retrieval?
+This needs to work best for RAG retrieval. I am not certain the summaries need to be visible in the front end yet, but let’s discuss.
+
+
+-- Research Module: Is real-time web lookup required for the MVP, or can it be excluded initially?
+We don’t need this for MVP
+
+
+-- Extractor: Do you have specific examples of values or skills it should automatically recognize, or should it remain fully dynamic based on user input?
+Let’s discuss. 
+
+
+-- User Data Capture: What types of user data should be saved from chat for future context? For example, personal details, education, career history, goals, or even medical records?
+I can start building a list.
+
+
+-- Feature Availability: Which features should be available in the free subscription vs. the paid subscription?
+I will start working on this. I think everything will be available, and the trial will be given a number of credits which they can use until it expires. Maybe a certain number of hours, but all features are available until credits expire.
+
+
+
+-- Interface Structure: Should all features be integrated into a single interface, or separated into tabs? Additionally, could you share your vision of how the following components should function from your perspective?
+a. Extractor
+b. Summarizer
+c. Q&A System
+d. Personalized Coach
+e. Metrics/Feedback Loop
+
+I will work on this. 
+Alongside this, I’ve also been considering ways to make our collaboration even smoother and more efficient by adopting end to end project management, and I’ll share a plan with you in our next meeting
+
